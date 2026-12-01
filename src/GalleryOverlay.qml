@@ -350,6 +350,24 @@ Item {
 
                 onClicked: {
                     mediaStreams.nextText()
+                    streamLabel.audio = false
+                    streamLabelTimer.restart()
+                    if (hideOverlayTimer.running) hideOverlayTimer.restart()
+                }
+            }
+
+            // next audio track, wrapping around, without interrupting playback
+            IconButton {
+                id: audioTrackButton
+
+                visible: !isImage && mediaStreams.audioTracks.length > 1
+                icon.source: "image://theme/icon-m-speaker-on"
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: !overlay.error && mediaStreams.ready
+
+                onClicked: {
+                    mediaStreams.nextAudio()
+                    streamLabel.audio = true
                     streamLabelTimer.restart()
                     if (hideOverlayTimer.running) hideOverlayTimer.restart()
                 }
@@ -445,6 +463,8 @@ Item {
     Label {
         id: streamLabel
 
+        property bool audio   // last button tapped: audio track (true) or subtitles (false)
+
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: toolbarParent.top
@@ -454,9 +474,13 @@ Item {
         truncationMode: TruncationMode.Fade
         horizontalAlignment: Text.AlignHCenter
         color: Theme.highlightColor
-        //: Shown when switching the subtitles of a video, %1 is the track name or None
-        //% "Subtitles: %1"
-        text: qsTrId("components_gallery-la-subtitles").arg(mediaStreams.currentTextLabel)
+        text: audio
+              //: Shown when switching the audio track of a video, %1 is the track name
+              //% "Audio: %1"
+              ? qsTrId("components_gallery-la-audio-track").arg(mediaStreams.currentAudioLabel)
+              //: Shown when switching the subtitles of a video, %1 is the track name or None
+              //% "Subtitles: %1"
+              : qsTrId("components_gallery-la-subtitles").arg(mediaStreams.currentTextLabel)
         opacity: streamLabelTimer.running ? 1.0 : 0.0
         Behavior on opacity { FadeAnimator {} }
 
