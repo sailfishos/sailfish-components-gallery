@@ -95,6 +95,7 @@ private:
     int m_sentAudio = -1;          // audio stream of the request in progress
     bool m_pending = false;
     bool m_haveSelection = false;  // at least one STREAMS_SELECTED received
+    gulong m_deepElementAddedId = 0;
 };
 
 #endif

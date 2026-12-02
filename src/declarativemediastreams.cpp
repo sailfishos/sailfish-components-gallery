@@ -16,6 +16,67 @@ Q_LOGGING_CATEGORY(lcMediaStreams, "org.sailfishos.gallery.mediastreams", QtWarn
 
 static const guint GstPlayFlagText = 0x4;
 
+// With subtitles enabled, playsink inserts a subtitle overlay (videoconvert + textoverlay)
+// in front of droideglsink, and the converter allocates its output from the pool proposed
+// by the sink, which is limited to 2 buffers. On a flushing seek the renderer still holds
+// one buffer and the sink the other one, so the converter blocks in
+// gst_buffer_pool_acquire_buffer() while the seek waits for its streaming thread:
+// the whole UI freezes. Raise the maximum proposed by the video sink.
+static const guint SinkPoolMaxBuffers = 6;
+
+static GstPadProbeReturn sinkAllocationProbe(GstPad *, GstPadProbeInfo *info, gpointer)
+{
+    if (!(GST_PAD_PROBE_INFO_TYPE(info) & GST_PAD_PROBE_TYPE_PULL)) // sink answer only
+        return GST_PAD_PROBE_OK;
+    GstQuery *query = GST_PAD_PROBE_INFO_QUERY(info);
+    if (!query || GST_QUERY_TYPE(query) != GST_QUERY_ALLOCATION)
+        return GST_PAD_PROBE_OK;
+    const guint count = gst_query_get_n_allocation_pools(query);
+    for (guint i = 0; i < count; ++i) {
+        GstBufferPool *pool = nullptr;
+        guint size = 0, min = 0, max = 0;
+        gst_query_parse_nth_allocation_pool(query, i, &pool, &size, &min, &max);
+        if (max != 0 && max < SinkPoolMaxBuffers) {
+            gst_query_set_nth_allocation_pool(query, i, pool, size, min, SinkPoolMaxBuffers);
+            qCDebug(lcMediaStreams) << "video sink pool" << max << "->" << SinkPoolMaxBuffers << "buffers";
+        }
+        if (pool)
+            gst_object_unref(pool);
+    }
+    return GST_PAD_PROBE_OK;
+}
+
+static void hookVideoSink(GstElement *element)
+{
+    GstElementFactory *factory = gst_element_get_factory(element);
+    if (!factory || std::strcmp(gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory)), "droideglsink") != 0)
+        return;
+    if (g_object_get_data(G_OBJECT(element), "sailfish-gallery-pool-probe"))
+        return;
+    if (GstPad *pad = gst_element_get_static_pad(element, "sink")) {
+        gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_QUERY_DOWNSTREAM, sinkAllocationProbe, nullptr, nullptr);
+        g_object_set_data(G_OBJECT(element), "sailfish-gallery-pool-probe", GINT_TO_POINTER(1));
+        gst_object_unref(pad);
+    }
+}
+
+static void onDeepElementAdded(GstBin *, GstBin *, GstElement *element, gpointer)
+{
+    hookVideoSink(element);
+}
+
+static void hookExistingVideoSinks(GstElement *pipeline)
+{
+    GstIterator *it = gst_bin_iterate_recurse(GST_BIN(pipeline));
+    GValue item = G_VALUE_INIT;
+    while (gst_iterator_next(it, &item) == GST_ITERATOR_OK) {
+        hookVideoSink(GST_ELEMENT(g_value_get_object(&item)));
+        g_value_reset(&item);
+    }
+    g_value_unset(&item);
+    gst_iterator_free(it);
+}
+
 DeclarativeMediaStreams::DeclarativeMediaStreams(QObject *parent)
     : QObject(parent)
 {
@@ -69,9 +130,18 @@ void DeclarativeMediaStreams::setPipeline(GstElement *pipeline)
 {
     if (pipeline == m_pipeline)
         return;
-    if (m_pipeline)
+    if (m_pipeline) {
+        if (m_deepElementAddedId)
+            g_signal_handler_disconnect(m_pipeline, m_deepElementAddedId);
+        m_deepElementAddedId = 0;
         gst_object_unref(m_pipeline);
+    }
     m_pipeline = pipeline ? GST_ELEMENT(gst_object_ref(pipeline)) : nullptr;
+    if (m_pipeline && GST_IS_BIN(m_pipeline)) {
+        m_deepElementAddedId = g_signal_connect(m_pipeline, "deep-element-added",
+                                                G_CALLBACK(onDeepElementAdded), nullptr);
+        hookExistingVideoSinks(m_pipeline);
+    }
     m_labels.clear();
     m_audioLabels.clear();
     m_textIds.clear();
