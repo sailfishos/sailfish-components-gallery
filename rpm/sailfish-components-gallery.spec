@@ -16,6 +16,9 @@ BuildRequires:  pkgconfig(Qt5Gui)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5Concurrent)
+BuildRequires:  pkgconfig(Qt5Multimedia)
+BuildRequires:  pkgconfig(gstreamer-1.0)
+BuildRequires:  qt5-qtmultimedia-devel
 BuildRequires:  pkgconfig(Qt5Test)
 BuildRequires:  qt5-qttools
 BuildRequires:  qt5-qttools-linguist
@@ -31,6 +34,7 @@ Requires:  sailfishshare-components
 Requires:  sailfish-content-graphics >= 1.0.52
 Requires:  qt5-qtdocgallery
 Requires:  ambienced
+Requires:  qt5-qtmultimedia-gsttools
 
 %description
 Sailfish Gallery UI Components
