@@ -36,6 +36,45 @@ Item {
     property alias topFade: topFade
     property alias fadeOpacity: topFade.fadeOpacity
 
+    /*! \internal */
+    readonly property Item softKeyMenu: ContextMenu {
+        MenuItem {
+            //% "Delete"
+            text: qsTrId("components_gallery-me-delete")
+            visible: overlay.deletingAllowed
+            onClicked: overlay.remove()
+        }
+
+        MenuItem {
+            //% "Share"
+            text: qsTrId("components_gallery-me-share")
+            visible: overlay.sharingAllowed
+            onClicked: overlay.triggerAction("share")
+        }
+
+        MenuItem {
+            //% "Edit"
+            text: qsTrId("components_gallery-me-edit")
+            visible: overlay.editingAllowed
+            onClicked: overlay.triggerAction("edit")
+        }
+
+        MenuItem {
+            //% "Details"
+            text: qsTrId("components_gallery-me-details")
+            visible: overlay.localFile
+            onClicked: overlay._showDetails()
+        }
+
+        MenuItem {
+            //% "Create ambience"
+            text: qsTrId("components_gallery-me-create_ambience")
+            visible: overlay.ambienceAllowed
+            enabled: !overlay._creatingAmbience
+            onClicked: overlay._createAmbience()
+        }
+    }
+
     property url source
     property string itemId
     property bool isImage
@@ -51,6 +90,36 @@ Item {
     }
     /*! \internal */
     property Item _remorsePopup
+    /*! \internal */
+    property bool _creatingAmbience
+
+    /*! \internal */
+    function _focusSlider() {
+        if (isImage || error) {
+            return false
+        }
+        active = true
+        positionSlider.forceActiveFocus()
+        return true
+    }
+
+    /*! \internal */
+    function _showDetails() {
+        pageStack.animatorPush("DetailsPage.qml",
+                               { 'source': overlay.source, 'isImage': overlay.isImage })
+    }
+
+    /*! \internal */
+    function _createAmbience() {
+        if (_creatingAmbience)
+            return
+        _creatingAmbience = true
+        Ambience.create(overlay.source, function(ambienceId) {
+            pageStack.animatorPush("com.jolla.gallery.ambience.AmbienceSettingsDialog",
+                                   { contentId: ambienceId })
+            overlay._creatingAmbience = false
+        })
+    }
 
     function remorseAction(text, action) {
         if (!_remorsePopup) {
@@ -169,6 +238,7 @@ Item {
         width: parent.width
         height: detailsButton.height + 2 * detailsButton.y
         topDown: true
+        visible: !overlay.SoftKeys.active
     }
 
     FadeGradient {
@@ -186,9 +256,8 @@ Item {
         x: Theme.horizontalPageMargin
         y: Theme.paddingLarge
         icon.source: "image://theme/icon-m-about"
-        visible: overlay.localFile
-        onClicked: pageStack.animatorPush("DetailsPage.qml",
-                                          { 'source': overlay.source, 'isImage': overlay.isImage } )
+        visible: overlay.localFile && !overlay.SoftKeys.active
+        onClicked: overlay._showDetails()
     }
 
     Timer {
@@ -197,7 +266,7 @@ Item {
         interval: 4000
         running: overlay.active && playing
         onTriggered: {
-            if (positionSlider.pressed) {
+            if (positionSlider.pressed || positionSlider.activeFocus) {
                 restart()
             } else {
                 overlay.active = false
@@ -213,7 +282,7 @@ Item {
             bottom: parent.bottom
             bottomMargin: parent.height/20
         }
-        height: (isImage ? 0 : sliderRow.height) + (toolbar.expanded ? toolbar.height : 0)
+        height: (isImage ? 0 : sliderRow.height) + (toolbar.shown ? toolbar.height : 0)
         Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }}
 
         Row {
@@ -292,7 +361,8 @@ Item {
             IconButton {
                 id: downIcon
 
-                visible: !overlay.error || (fileInfo.localFile && fileInfo.exists)
+                visible: (!overlay.error || (fileInfo.localFile && fileInfo.exists))
+                         && !overlay.SoftKeys.active
                 onClicked: toolbar.expanded = !toolbar.expanded
                 icon.source: "image://theme/icon-m-change-type"
                 icon.rotation: toolbar.expanded ? 0 : 180
@@ -305,12 +375,14 @@ Item {
             id: toolbar
 
             property int expanded: isImage
+            // Hidden by opacity, because the *Allowed properties alias its buttons' visible.
+            readonly property bool shown: expanded && !overlay.SoftKeys.active
 
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.paddingLarge
-            opacity: expanded ? 1.0 : 0.0
+            opacity: shown ? 1.0 : 0.0
             Behavior on opacity { FadeAnimator {}}
-            enabled: expanded
+            enabled: shown
 
             Loader {
                 id: additionalActionsLoader
@@ -401,21 +473,10 @@ Item {
             IconButton {
                 id: ambienceButton
 
-                property bool suppressClick
-
                 visible: isImage && !overlay.error
                 icon.source: "image://theme/icon-m-ambience"
                 anchors.verticalCenter: parent.verticalCenter
-                onClicked: {
-                    if (suppressClick)
-                        return
-                    suppressClick = true
-                    Ambience.create(overlay.source, function(ambienceId) {
-                        pageStack.animatorPush("com.jolla.gallery.ambience.AmbienceSettingsDialog",
-                                               { contentId: ambienceId })
-                        ambienceButton.suppressClick = false
-                    })
-                }
+                onClicked: overlay._createAmbience()
             }
         }
     }
