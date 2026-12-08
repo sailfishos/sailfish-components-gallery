@@ -131,7 +131,6 @@ Dialog {
         z: -1
         anchors.fill: parent
         color: "black"
-        parent: root._backgroundParent
     }
 
     Column {

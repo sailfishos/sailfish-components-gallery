@@ -138,12 +138,12 @@ Item {
         seekTimer.restart()
     }
 
-
     Timer {
         id: seekTimer
 
-        interval: 16
         property int position
+
+        interval: 16
         onTriggered: {
             if (player.loaded) {
                 player.seek(position)
