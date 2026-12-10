@@ -5,6 +5,7 @@
 
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import Sailfish.Silica.private 1.0
 import Sailfish.Gallery 1.0
 import Sailfish.Gallery.private 1.0
 
@@ -126,6 +127,17 @@ Item {
             zoomableImage.resetZoom()
         }
 
+        function fillWidth() {
+            var photoWidth = zoomableImage.transpose ? zoomableImage.implicitContentHeight
+                                                     : zoomableImage.implicitContentWidth
+            if (photoWidth <= 0) {
+                return
+            }
+            zoomableImage.fittedZoom = Math.max(zoomableImage.implicitFittedZoom,
+                                                Math.min(zoomableImage.maximumZoom, root.width / photoWidth))
+            zoomableImage.contentY = (zoomableImage.contentHeight - zoomableImage.height) / 2
+        }
+
         // As a function to avoid binding loops
         function setSize() {
             if (root.width === 0 || root.height == 0 ) return
@@ -136,6 +148,9 @@ Item {
                     : metadata.height / metadata.width
 
             if (aspectRatio === -1.0) {
+                if (SoftKeysState.active && isPortrait) {
+                    fillWidth()
+                }
                 return
             } else if (aspectRatio === 0.0) {
                 aspectRatio = realAspectRatio

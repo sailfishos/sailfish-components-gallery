@@ -67,6 +67,8 @@ Dialog {
     canAccept: imageRotation !== 0 || brightness !== 0 || contrast !== 0 || (_cropType !== "none" || cropOnly)
     backNavigation: !_cropMenu
     forwardNavigation: !_cropMenu
+    // The Save soft key accepts instead.
+    showNavigationIndicator: !SoftKeysState.active
 
     _opaqueBackground: true
 
