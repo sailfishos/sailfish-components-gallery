@@ -136,6 +136,16 @@ Item {
                     : metadata.height / metadata.width
 
             if (aspectRatio === -1.0) {
+                zoomableImage.leftMargin = Qt.binding(function () {
+                    return Math.max(0, (root.width - zoomableImage.contentWidth) / 2)
+                })
+                zoomableImage.rightMargin = Qt.binding(function () { return zoomableImage.leftMargin })
+                zoomableImage.topMargin = Qt.binding(function () {
+                    return Math.max(0, (root.height - zoomableImage.contentHeight) / 2)
+                })
+                zoomableImage.bottomMargin = Qt.binding(function () { return zoomableImage.topMargin })
+                zoomableImage.contentX = -zoomableImage.leftMargin
+                zoomableImage.contentY = -zoomableImage.topMargin
                 return
             } else if (aspectRatio === 0.0) {
                 aspectRatio = realAspectRatio
