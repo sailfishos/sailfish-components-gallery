@@ -5,6 +5,7 @@
 
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import Sailfish.Silica.private 1.0 as Private
 
 Rectangle {
     id: root
@@ -14,12 +15,61 @@ Rectangle {
     property real ratio: -1
 
     property Item _highlightedItem
-    property Item _selectedItem: repeater.itemAt(1)
+    property Item _selectedItem
 
     signal selected
     signal canceled
 
-    onActiveChanged: if (active) highlightBar.highlight(_selectedItem, contentColumn)
+    onActiveChanged: if (active) _open()
+    Component.onCompleted: if (active) _open()
+
+    // The keys move _highlightedItem. With the focus here, the window reads this as an
+    // open menu and offers Cancel and Select on the soft keys, which call these two.
+    function _activatedMenuItem(item) {
+        item.clicked()
+        _selectedItem = item
+    }
+
+    function close() {
+        canceled()
+    }
+
+    function _open() {
+        if (!_selectedItem) {
+            _selectedItem = repeater.itemAt(1)
+        }
+        highlightBar.highlight(_selectedItem, contentColumn)
+        if (Private.KeyNavigationConfig.enabled) {
+            _highlightedItem = _selectedItem
+            forceActiveFocus()
+        }
+    }
+
+    function _moveHighlight(step) {
+        var index = -1
+        for (var i = 0; i < repeater.count; ++i) {
+            if (repeater.itemAt(i) === _highlightedItem) {
+                index = i
+            }
+        }
+        var next = repeater.itemAt(Math.max(0, Math.min(repeater.count - 1, index + step)))
+        if (next) {
+            _highlightedItem = next
+            highlightBar.highlight(next, contentColumn)
+            var centered = next.y + contentColumn.y + (next.height - flickable.height) / 2
+            flickable.contentY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, centered))
+        }
+    }
+
+    Keys.onUpPressed: _moveHighlight(-1)
+    Keys.onDownPressed: _moveHighlight(1)
+    Keys.onEscapePressed: canceled()
+    Keys.onPressed: Private.KeyNavigationConfig.acceptActivateKey(event, !!_highlightedItem, root)
+    Keys.onReleased: {
+        if (Private.KeyNavigationConfig.acceptActivateRelease(event, !!_highlightedItem, root)) {
+            _activatedMenuItem(_highlightedItem)
+        }
+    }
 
     anchors.fill: parent
     color: Theme.colorScheme == Theme.LightOnDark ? Theme.rgba(Theme.highlightDimmerColor, Theme.opacityOverlay)

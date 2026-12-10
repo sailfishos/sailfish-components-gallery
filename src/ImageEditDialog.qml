@@ -76,6 +76,7 @@ Dialog {
     onStatusChanged: if (status == PageStatus.Inactive) delayedCompletion.restart()
 
     onIsPortraitChanged: previewImage.resetZoom()
+    on_CropMenuChanged: if (!_cropMenu && KeyNavigationConfig.enabled) cropButton.forceActiveFocus()
 
     onAccepted: {
         editInProgress = true
@@ -260,6 +261,8 @@ Dialog {
                 }
             }
             IconButton {
+                id: cropButton
+
                 icon.source: "image://theme/icon-m-crop?" + Theme.lightPrimaryColor
                 onClicked: {
                     _cropMenu = true
@@ -269,9 +272,9 @@ Dialog {
         }
     }
 
+    // Not faded in: a fading menu stays below the toolbar until something in it changes.
     Loader {
-        Behavior on opacity { FadeAnimator {}}
-        opacity: enabled ? 1.0 : 0.0
+        visible: enabled
         active: _cropMenu
         enabled: _cropMenu
         anchors.fill: parent
