@@ -186,6 +186,7 @@ Dialog {
         id: overlay
 
         visible: !previewImage.longPressed && !cropOnly
+        enabled: !cropOnly
         anchors.fill: parent
 
         FadeGradient {
@@ -241,6 +242,8 @@ Dialog {
             spacing: Theme.paddingLarge
 
             IconButton {
+                // The image above is the top region but shows no focus.
+                focus: KeyNavigationConfig.enabled
                 icon.source: "image://theme/icon-m-rotate-right?" + Theme.lightPrimaryColor
                 onClicked: previewImage.previewRotate(90)
             }
