@@ -38,6 +38,8 @@ Item {
         poster.errorLabel = errorLabelComponent.createObject(poster)
     }
 
+    onActiveFocusChanged: if (activeFocus && playButton.enabled) playButton.forceActiveFocus()
+
     implicitWidth: poster.implicitWidth
     implicitHeight: poster.implicitHeight
 
@@ -117,10 +119,10 @@ Item {
         // the focus on the poster lets Ok click it, as a tap does, to bring the
         // controls back, and the button takes it again once it reappears.
         onEnabledChanged: {
-            if (!enabled && activeFocus) {
-                root.forceActiveFocus()
-            } else if (enabled && root.activeFocus) {
-                forceActiveFocus()
+            if (!enabled && focus) {
+                root.focus = true
+            } else if (enabled && root.focus) {
+                focus = true
             }
         }
 
