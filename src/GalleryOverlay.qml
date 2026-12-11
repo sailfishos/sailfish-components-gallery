@@ -338,6 +338,23 @@ Item {
                 onClicked: seekForward()
             }
 
+            // next subtitle track, then none, without interrupting playback
+            IconButton {
+                id: subtitlesButton
+
+                visible: !isImage && mediaStreams.textTracks.length > 0
+                icon.source: "image://theme/icon-m-chat"
+                highlighted: down || mediaStreams.currentText < 0
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: !overlay.error && mediaStreams.ready
+
+                onClicked: {
+                    mediaStreams.nextText()
+                    streamLabelTimer.restart()
+                    if (hideOverlayTimer.running) hideOverlayTimer.restart()
+                }
+            }
+
             IconButton {
                 id: deleteButton
 
@@ -417,6 +434,35 @@ Item {
                     })
                 }
             }
+        }
+    }
+
+    MediaStreams {
+        id: mediaStreams
+        player: !isImage ? overlay.player : null
+    }
+
+    Label {
+        id: streamLabel
+
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: toolbarParent.top
+            bottomMargin: Theme.paddingLarge
+        }
+        width: Math.min(implicitWidth, parent.width - 2 * Theme.horizontalPageMargin)
+        truncationMode: TruncationMode.Fade
+        horizontalAlignment: Text.AlignHCenter
+        color: Theme.highlightColor
+        //: Shown when switching the subtitles of a video, %1 is the track name or None
+        //% "Subtitles: %1"
+        text: qsTrId("components_gallery-la-subtitles").arg(mediaStreams.currentTextLabel)
+        opacity: streamLabelTimer.running ? 1.0 : 0.0
+        Behavior on opacity { FadeAnimator {} }
+
+        Timer {
+            id: streamLabelTimer
+            interval: 2500
         }
     }
 
