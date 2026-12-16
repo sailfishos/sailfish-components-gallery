@@ -21,6 +21,9 @@ ImageViewer {
     contentRotation: baseRotation + imageRotation
 
     onAnimatingBrightnessContrastChanged: adjustLevels.visible = true
+    // A slider stepped by keys is never down.
+    onBrightnessChanged: adjustLevels.visible = true
+    onContrastChanged: adjustLevels.visible = true
 
     function rotate(angle) {
         resetZoom()

@@ -67,6 +67,8 @@ Dialog {
     canAccept: imageRotation !== 0 || brightness !== 0 || contrast !== 0 || (_cropType !== "none" || cropOnly)
     backNavigation: !_cropMenu
     forwardNavigation: !_cropMenu
+    // The Save soft key accepts instead.
+    showNavigationIndicator: !SoftKeysState.active
 
     _opaqueBackground: true
 
@@ -74,6 +76,7 @@ Dialog {
     onStatusChanged: if (status == PageStatus.Inactive) delayedCompletion.restart()
 
     onIsPortraitChanged: previewImage.resetZoom()
+    on_CropMenuChanged: if (!_cropMenu && KeyNavigationConfig.enabled) cropButton.forceActiveFocus()
 
     onAccepted: {
         editInProgress = true
@@ -186,6 +189,7 @@ Dialog {
         id: overlay
 
         visible: !previewImage.longPressed && !cropOnly
+        enabled: !cropOnly
         anchors.fill: parent
 
         FadeGradient {
@@ -241,6 +245,8 @@ Dialog {
             spacing: Theme.paddingLarge
 
             IconButton {
+                // The image above is the top region but shows no focus.
+                focus: KeyNavigationConfig.enabled
                 icon.source: "image://theme/icon-m-rotate-right?" + Theme.lightPrimaryColor
                 onClicked: previewImage.previewRotate(90)
             }
@@ -255,6 +261,8 @@ Dialog {
                 }
             }
             IconButton {
+                id: cropButton
+
                 icon.source: "image://theme/icon-m-crop?" + Theme.lightPrimaryColor
                 onClicked: {
                     _cropMenu = true
@@ -264,9 +272,9 @@ Dialog {
         }
     }
 
+    // Not faded in: a fading menu stays below the toolbar until something in it changes.
     Loader {
-        Behavior on opacity { FadeAnimator {}}
-        opacity: enabled ? 1.0 : 0.0
+        visible: enabled
         active: _cropMenu
         enabled: _cropMenu
         anchors.fill: parent
