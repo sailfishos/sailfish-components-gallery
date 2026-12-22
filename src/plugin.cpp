@@ -72,6 +72,12 @@ public:
 
     virtual void registerTypes(const char *uri)
     {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 9, 0)
+        if (QLatin1String(uri) == QLatin1String("Sailfish.Gallery")) {
+            qmlRegisterModule(uri, 1, 0);
+        }
+#endif
+
         if (QLatin1String(uri) == QLatin1String("Sailfish.Gallery.private")) {
             qmlRegisterType<DeclarativeImageEditor>("Sailfish.Gallery.private", 1, 0, "ImageEditor");
             qmlRegisterType<DeclarativeImageMetadata>("Sailfish.Gallery.private", 1, 0, "ImageMetadata");
