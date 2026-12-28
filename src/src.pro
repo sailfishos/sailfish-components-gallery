@@ -10,8 +10,10 @@ TARGET = $$qtLibraryTarget($$TARGET)
 MODULENAME = Sailfish/Gallery
 TARGETPATH = $$[QT_INSTALL_QML]/$$MODULENAME
 
-QT += qml quick concurrent
+QT += qml quick concurrent multimedia multimedia-private
 CONFIG += plugin link_pkgconfig hide_symbols
+PKGCONFIG += gstreamer-1.0
+LIBS += -lqgsttools_p
 
 contains(CONFIG, desktop) {
     DEFINES *= DESKTOP
@@ -43,12 +45,14 @@ SOURCES += \
     declarativeimageeditor_p.cpp \
     plugin.cpp \
     declarativeimagemetadata.cpp \
-    declarativeavatarfilehandler.cpp
+    declarativeavatarfilehandler.cpp \
+    declarativemediastreams.cpp
 
 HEADERS += declarativeimageeditor.h \
     declarativeimageeditor_p.h \
     declarativeimagemetadata.h \
-    declarativeavatarfilehandler.h
+    declarativeavatarfilehandler.h \
+    declarativemediastreams.h
 
 TS_FILE = $$OUT_PWD/sailfish_components_gallery_qt5.ts
 EE_QM = $$OUT_PWD/sailfish_components_gallery_qt5_eng_en.qm
