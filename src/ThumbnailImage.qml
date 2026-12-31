@@ -14,6 +14,7 @@ ThumbnailBase {
     id: thumbnailBase
 
     readonly property alias status: thumbnail.status
+    property alias durationText: durationText.text
     /*!
       \internal
     */
@@ -56,6 +57,18 @@ ThumbnailBase {
                 errorLabelComponent.createObject(thumbnail)
             }
         }
+    }
+
+    Label {
+        id: durationText
+
+        anchors.left: thumbnail.left
+        anchors.right: thumbnail.right
+        anchors.bottom: thumbnail.bottom
+        anchors.margins: Theme.paddingMedium
+        horizontalAlignment: Text.AlignRight
+        fontSizeMode: Text.Fit // generally should fit but just in case
+        color: Theme.lightPrimaryColor // assuming content is more dark than light
     }
 
     Component {
